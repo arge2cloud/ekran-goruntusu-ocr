@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran görüntüsünden metin okuma</title>
+<meta name="claude:search" content="Tarayıcıda çalışan bir OCR örnek sayfası: bir ekran görüntüsü yüklenir, fare ya da parmakla bir alan seçilir ve o alandaki yazı Tesseract.js ile metne çevrilir. Türkçe ve İngilizce dil seçeneği, ilerleme göstergesi, kopyalama düğmesi ve rectangle parametresiyle entegrasyon kod örneği içerir. Görüntüden yazı tanıma, metin çıkarma aracı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecee);--mute:light-dark(#555b63,#9aa7ab);--line:light-dark(#d9dde1,#24343a);--panel:light-dark(#f3f5f6,#13201f);--teal:light-dark(#0b5d63,#4fb3b9);--tealbg:light-dark(#e3f0f0,#12302f);--on:light-dark(#ffffff,#071012)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(24px,3.4vw,32px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{border-bottom:1px solid var(--line);padding:28px 0 20px}
+header p{margin:10px 0 0;color:var(--mute);max-width:68ch}
+.tool{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:24px;padding:24px 0 40px}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:420px;display:grid;place-items:center;padding:16px;position:relative}
+.stage.has{min-height:0}
+.stage.over{outline:3px dashed var(--teal);outline-offset:-10px}
+.empty{text-align:center;max-width:420px;padding:24px 8px}
+.empty svg{width:88px;height:88px;color:var(--teal)}
+.empty p{margin:8px 0 18px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.empty .row{justify-content:center}
+button,.btn,select{font:500 16px Inter,system-ui,sans-serif;min-height:44px;border-radius:8px;padding:0 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.primary{background:var(--teal);border-color:var(--teal);color:var(--on)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,.btn:focus-within,select:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn{display:inline-flex;align-items:center}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.frame{position:relative;display:none;max-width:100%;line-height:0;overflow:hidden;border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.frame img{display:block;max-width:100%;max-height:78vh;width:auto;height:auto;pointer-events:none}
+.has .frame{display:block}.has .empty{display:none}
+.sel{position:absolute;border:2px solid var(--teal);box-shadow:0 0 0 9999px rgba(8,20,22,.5);display:none;cursor:move}
+.sel i{position:absolute;width:22px;height:22px;background:var(--teal);border:3px solid #fff;border-radius:50%}
+.sel i[data-h=nw]{left:-12px;top:-12px;cursor:nwse-resize}.sel i[data-h=ne]{right:-12px;top:-12px;cursor:nesw-resize}
+.sel i[data-h=sw]{left:-12px;bottom:-12px;cursor:nesw-resize}.sel i[data-h=se]{right:-12px;bottom:-12px;cursor:nwse-resize}
+.hint{font-size:14px;color:var(--mute);margin:10px 2px 0}
+aside{display:flex;flex-direction:column;gap:16px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+select{width:100%}
+.coords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.coords div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.coords small{display:block;font-size:13px;color:var(--mute)}
+.coords b{font:500 17px "JetBrains Mono",monospace}
+.meta{font-size:13px;color:var(--mute);margin-top:6px}
+.bar{height:8px;background:var(--panel);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.bar span{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+#status{font-size:14px;color:var(--mute);margin-top:6px;min-height:22px}
+textarea{width:100%;min-height:190px;font:16px/1.5 "JetBrains Mono",monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:400}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--teal)}
+.band{background:var(--tealbg);border-top:1px solid var(--line);padding:40px 0 56px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px;margin-top:20px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols ol{padding-left:22px;margin:0}.cols li{margin-bottom:10px}
+.code{position:relative}
+.code button{position:absolute;top:8px;right:8px;min-height:36px;font-size:14px}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;padding-top:48px;font:14px/1.6 "JetBrains Mono",monospace}
+footer{padding:20px 0 32px;font-size:14px;color:var(--mute)}
+footer a{color:var(--teal)}
+@media(prefers-reduced-motion:reduce){.bar span{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Ekran görüntüsünden metin okuma</h1>
+<p>Görüntüyü yükle, okumak istediğin alanı fare ya da parmakla çiz, Oku'ya bas. Tanıma Tesseract.js ile tamamen tarayıcında çalışır, görüntü hiçbir sunucuya gitmez.</p>
+</div></header>
+
+<main class="wrap tool">
+<section>
+<div class="stage" id="stage">
+<div class="empty">
+<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="8" y="14" width="80" height="60" rx="6"/><path d="M8 26h80"/><rect x="40" y="36" width="38" height="26" stroke-dasharray="5 4"/><path d="M18 40h14M18 48h14M46 44h22M46 52h16"/><path d="M48 80l8 8 20-20" stroke-width="4"/></svg>
+<p>Bir ekran görüntüsünü buraya sürükle, dosya seç ya da bilgisayarda Ctrl+V ile yapıştır.</p>
+<div class="row">
+<label class="btn primary" style="margin:0;font-size:16px;font-weight:500">Görüntü seç<input type="file" id="file" accept="image/*"></label>
+<button id="demo">Örnek görüntüyle dene</button>
+</div>
+</div>
+<div class="frame" id="frame"><img id="img" alt="Yüklenen ekran görüntüsü"><div class="sel" id="sel"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+</div>
+<p class="hint" id="hint">Seçim yapmazsan görüntünün tamamı okunur.</p>
+</section>
+
+<aside>
+<div>
+<label for="lang">Dil</label>
+<select id="lang">
+<option value="tur">Türkçe</option>
+<option value="eng">İngilizce</option>
+<option value="tur+eng">Türkçe + İngilizce</option>
+</select>
+</div>
+<div>
+<label>Seçilen alan (gerçek piksel)</label>
+<div class="coords">
+<div><small>left</small><b id="cx">–</b></div>
+<div><small>top</small><b id="cy">–</b></div>
+<div><small>width</small><b id="cw">–</b></div>
+<div><small>height</small><b id="ch">–</b></div>
+</div>
+<div class="meta" id="meta">Görüntü yüklenmedi.</div>
+</div>
+<label class="chk" for="up"><input type="checkbox" id="up"><span>Küçük yazılar için seçimi 2 kat büyüterek oku</span></label>
+<div class="row">
+<button class="primary" id="run" disabled>Oku</button>
+<button id="clear" disabled>Seçimi temizle</button>
+<label class="btn" style="margin:0;font-size:16px;font-weight:500">Başka görüntü<input type="file" id="file2" accept="image/*"></label>
+</div>
+<div>
+<div class="bar"><span id="prog"></span></div>
+<div id="status">Hazır.</div>
+</div>
+<div>
+<label for="out">Çıkan metin</label>
+<textarea id="out" placeholder="Okunan metin burada görünecek."></textarea>
+<div class="row" style="margin-top:8px">
+<button id="copy" disabled>Kopyala</button>
+<span class="meta" id="conf"></span>
+</div>
+</div>
+</aside>
+</main>
+
+<section class="band">
+<div class="wrap">
+<h2>Kendi sayfana eklemek için</h2>
+<div class="cols">
+<ol>
+<li>Tesseract.js'yi CDN'den ya da <code>npm i tesseract.js</code> ile ekle.</li>
+<li>Bir worker oluştur, dili ver: <code>tur</code>, <code>eng</code> ya da <code>tur+eng</code>.</li>
+<li>Ekranda çizilen kutuyu gerçek piksele çevir: koordinatları <code>naturalWidth / ekrandaki genişlik</code> oranıyla çarp.</li>
+<li><code>recognize</code> çağrısına <code>rectangle</code> ver; sadece o alan okunur.</li>
+<li>Aynı worker'ı tekrar kullan, iş bitince <code>terminate()</code> çağır.</li>
+</ol>
+<div class="code">
+<button id="copycode">Kopyala</button>
+<pre><code id="snippet"></code></pre>
+</div>
+</div>
+</div>
+</section>
+
+<footer class="wrap">Tesseract.js 7.0.0, Apache 2.0 lisanslı. İlk okumada tanıma motoru ve dil dosyası (birkaç MB) jsDelivr'den bir kez indirilir. Kaynak: <a href="https://github.com/naptha/tesseract.js">github.com/naptha/tesseract.js</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage'), frame = $('frame'), img = $('img'), sel = $('sel');
+const STATUS = {
+  'loading tesseract core': 'Tanıma motoru yükleniyor',
+  'initializing tesseract': 'Motor hazırlanıyor',
+  'initialized tesseract': 'Motor hazır',
+  'loading language traineddata': 'Dil dosyası yükleniyor',
+  'loaded language traineddata': 'Dil dosyası yüklendi',
+  'initializing api': 'Tanıyıcı hazırlanıyor',
+  'initialized api': 'Tanıyıcı hazır',
+  'recognizing text': 'Metin okunuyor'
+};
+let box = null, drag = null, worker = null, workerLang = '', busy = false, url = '';
+
+const scale = () => img.naturalWidth / img.getBoundingClientRect().width;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function setStatus(t, p) {
+  $('status').textContent = t;
+  if (p != null) $('prog').style.width = Math.round(p * 100) + '%';
+}
+
+function loadBlob(blob, preset) {
+  if (!blob || !/^image\//.test(blob.type)) { setStatus('Bu dosya bir görüntü değil.'); return; }
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(blob);
+  img.onload = () => {
+    stage.classList.add('has');
+    box = preset || null;
+    $('meta').textContent = 'Görüntü: ' + img.naturalWidth + ' × ' + img.naturalHeight + ' piksel';
+    $('run').disabled = false;
+    $('out').value = ''; $('conf').textContent = ''; $('copy').disabled = true;
+    setStatus('Hazır. Okumak istediğin alanı çiz.', 0);
+    draw();
+  };
+  img.onerror = () => setStatus('Görüntü açılamadı.');
+  img.src = url;
+}
+
+function draw() {
+  const has = !!box;
+  sel.style.display = has ? 'block' : 'none';
+  $('clear').disabled = !has;
+  ['cx', 'cy', 'cw', 'ch'].forEach((k, i) => $(k).textContent = has ? [box.left, box.top, box.width, box.height][i] : '–');
+  $('hint').textContent = has ? 'Kutuyu sürükleyerek taşı, köşelerden boyutlandır.' : 'Seçim yapmazsan görüntünün tamamı okunur.';
+  if (has && img.naturalWidth) {
+    const s = scale();
+    Object.assign(sel.style, { left: box.left / s + 'px', top: box.top / s + 'px', width: box.width / s + 'px', height: box.height / s + 'px' });
+  }
+  snippet();
+}
+
+function pt(e) {
+  const r = img.getBoundingClientRect(), s = scale();
+  return { x: clamp((e.clientX - r.left) * s, 0, img.naturalWidth), y: clamp((e.clientY - r.top) * s, 0, img.naturalHeight) };
+}
+
+function norm(x1, y1, x2, y2) {
+  return { left: Math.round(Math.min(x1, x2)), top: Math.round(Math.min(y1, y2)), width: Math.round(Math.abs(x2 - x1)), height: Math.round(Math.abs(y2 - y1)) };
+}
+
+frame.addEventListener('pointerdown', e => {
+  if (busy || !img.naturalWidth) return;
+  e.preventDefault();
+  frame.setPointerCapture(e.pointerId);
+  const p = pt(e), h = e.target.dataset && e.target.dataset.h;
+  if (h && box) {
+    const fx = h.includes('w') ? box.left + box.width : box.left, fy = h.includes('n') ? box.top + box.height : box.top;
+    drag = { mode: 'new', x: fx, y: fy };
+  } else if (e.target === sel && box) {
+    drag = { mode: 'move', dx: p.x - box.left, dy: p.y - box.top };
+  } else {
+    drag = { mode: 'new', x: p.x, y: p.y };
+    box = { left: Math.round(p.x), top: Math.round(p.y), width: 0, height: 0 };
+  }
+  draw();
+});
+frame.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = pt(e);
+  if (drag.mode === 'move') {
+    box.left = Math.round(clamp(p.x - drag.dx, 0, img.naturalWidth - box.width));
+    box.top = Math.round(clamp(p.y - drag.dy, 0, img.naturalHeight - box.height));
+  } else box = norm(drag.x, drag.y, p.x, p.y);
+  draw();
+});
+const end = () => { if (!drag) return; drag = null; if (box && (box.width < 6 || box.height < 6)) box = null; draw(); };
+frame.addEventListener('pointerup', end);
+frame.addEventListener('pointercancel', end);
+new ResizeObserver(draw).observe(img);
+
+$('clear').onclick = () => { box = null; draw(); };
+['file', 'file2'].forEach(id => $(id).addEventListener('change', e => { loadBlob(e.target.files[0]); e.target.value = ''; }));
+
+['dragenter', 'dragover'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.remove('over'); }));
+stage.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadBlob(f); });
+document.addEventListener('paste', e => {
+  const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
+  if (it) { e.preventDefault(); loadBlob(it.getAsFile()); }
+});
+
+let failNow = () => {};
+const failed = () => new Promise((_, rej) => { failNow = rej; });
+
+async function getWorker(lang) {
+  if (worker && workerLang === lang) return worker;
+  if (worker) { const w = worker; worker = null; workerLang = ''; try { await w.terminate(); } catch (_) {} }
+  const w = await Promise.race([Tesseract.createWorker(lang, 1, {
+    logger: m => setStatus((STATUS[m.status] || m.status) + (m.progress ? ' %' + Math.round(m.progress * 100) : ''), m.progress),
+    errorHandler: e => failNow(e)
+  }), failed()]);
+  worker = w; workerLang = lang;
+  return w;
+}
+
+function source() {
+  const c = document.createElement('canvas');
+  if (box && $('up').checked) {
+    c.width = box.width * 2; c.height = box.height * 2;
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, box.left, box.top, box.width, box.height, 0, 0, c.width, c.height);
+    return { image: c, opts: {} };
+  }
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext('2d').drawImage(img, 0, 0);
+  return { image: c, opts: box ? { rectangle: { ...box } } : {} };
+}
+
+$('run').onclick = async () => {
+  if (busy || !img.naturalWidth) return;
+  if (typeof Tesseract === 'undefined') { setStatus('Tesseract.js yüklenemedi. Ağ bağlantısını kontrol edip sayfayı yenile.'); return; }
+  busy = true; $('run').disabled = true; $('out').value = ''; $('conf').textContent = '';
+  const t0 = performance.now();
+  try {
+    const w = await getWorker($('lang').value);
+    const { image, opts } = source();
+    const { data } = await Promise.race([w.recognize(image, opts), failed()]);
+    $('out').value = data.text.trim();
+    $('copy').disabled = !data.text.trim();
+    $('conf').textContent = 'Güven: %' + Math.round(data.confidence) + ' · ' + ((performance.now() - t0) / 1000).toFixed(1) + ' sn';
+    setStatus(data.text.trim() ? 'Tamamlandı.' : 'Bu alanda metin bulunamadı.', 1);
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    setStatus(/fetch|network|load/i.test(msg) ? 'Tanıma dosyaları indirilemedi. Bağlantını kontrol edip tekrar dene. (' + msg + ')' : 'Okuma başarısız: ' + msg, 0);
+    if (worker) { try { await worker.terminate(); } catch (_) {} worker = null; workerLang = ''; }
+  } finally {
+    busy = false; $('run').disabled = false;
+  }
+};
+
+async function copyText(text, btn) {
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Kopyalandı'; }
+  catch (_) {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+    t.remove(); btn.textContent = ok ? 'Kopyalandı' : 'Kopyalanamadı, metni seçip kopyala';
+  }
+  setTimeout(() => btn.textContent = old, 1600);
+}
+$('copy').onclick = () => copyText($('out').value, $('copy'));
+$('copycode').onclick = () => copyText($('snippet').textContent, $('copycode'));
+
+function snippet() {
+  const b = box || { left: 700, top: 250, width: 650, height: 220 };
+  const lang = $('lang').value;
+  $('snippet').textContent =
+`<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"><\/script>
+<input type="file" id="dosya" accept="image/*">
+<script>
+const worker = await Tesseract.createWorker('${lang}');
+
+// Ekranda çizilen kutuyu gerçek piksele çevir
+function gercekPiksel(img, kutu) {
+  const s = img.naturalWidth / img.getBoundingClientRect().width;
+  return {
+    left: Math.round(kutu.left * s), top: Math.round(kutu.top * s),
+    width: Math.round(kutu.width * s), height: Math.round(kutu.height * s)
+  };
+}
+
+dosya.onchange = async () => {
+  const { data } = await worker.recognize(dosya.files[0], {
+    rectangle: { left: ${b.left}, top: ${b.top}, width: ${b.width}, height: ${b.height} }
+  });
+  console.log(data.text, data.confidence);
+};
+// İş bitince: await worker.terminate();
+<\/script>`.replace('<script>\nconst', '<script type="module">\nconst');
+}
+$('lang').addEventListener('change', snippet);
+
+async function demo() {
+  try { await document.fonts.ready; } catch (_) {}
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 760;
+  const g = c.getContext('2d'), F = 'Inter, Arial, sans-serif';
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1200, 760);
+  g.fillStyle = '#0b5d63'; g.fillRect(0, 0, 1200, 76);
+  g.fillStyle = '#ffffff'; g.font = '600 32px ' + F; g.fillText('Müşteri Paneli', 32, 50);
+  g.fillStyle = '#f1f3f4'; g.fillRect(0, 76, 270, 684);
+  g.fillStyle = '#14161a'; g.font = '24px ' + F;
+  ['Siparişler', 'Faturalar', 'Ödemeler', 'Ayarlar'].forEach((t, i) => g.fillText(t, 32, 136 + i * 52));
+  g.font = '600 28px ' + F; g.fillText('Fatura özeti', 320, 140);
+  g.strokeStyle = '#9aa3a8'; g.lineWidth = 2; g.strokeRect(320, 180, 820, 230);
+  g.font = '28px ' + F;
+  g.fillText('Fatura No: 2026-ÇŞ-0417', 350, 240);
+  g.fillText('Toplam Tutar: 12.450,75 TL', 350, 300);
+  g.fillText('Ödeme Durumu: Gecikmiş', 350, 360);
+  g.fillStyle = '#555b63'; g.font = '24px ' + F;
+  g.fillText('Not: Bu iki satır hazır seçimin dışında kalıyor.', 320, 480);
+  g.fillText('Işık, ılık, öğle güneşi ve çiçekli bahçe.', 320, 530);
+  c.toBlob(b => loadBlob(b, { left: 330, top: 192, width: 800, height: 206 }), 'image/png');
+}
+$('demo').onclick = demo;
+snippet();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#lang,#up').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
