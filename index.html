@@ -3,67 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ekran görüntüsünden metin okuma</title>
-<meta name="claude:search" content="Tarayıcıda çalışan bir OCR örnek sayfası: bir ekran görüntüsü yüklenir, fare ya da parmakla bir alan seçilir ve o alandaki yazı Tesseract.js ile metne çevrilir. Türkçe ve İngilizce dil seçeneği, ilerleme göstergesi, kopyalama düğmesi ve rectangle parametresiyle entegrasyon kod örneği içerir. Görüntüden yazı tanıma, metin çıkarma aracı.">
+<title>Maksimum kapasite okuyucu</title>
+<meta name="claude:search" content="Tarayıcıda çalışan bir OCR sayfası: pil sağlığı ekran görüntüsü yüklenir, sayfa Tesseract.js ile tüm metni okuyup Maksimum Kapasite ya da Maximum Capacity ifadesinden sonra gelen yüzde değerini bulur ve büyük gösterir. Türkçe ve İngilizce ekranlar, açık ve koyu tema desteklenir; bulunan ifade ve değer görüntü üzerinde işaretlenir. Pil sağlığı yüzdesi okuma, ekran görüntüsünden değer çıkarma aracı.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecee);--mute:light-dark(#555b63,#9aa7ab);--line:light-dark(#d9dde1,#24343a);--panel:light-dark(#f3f5f6,#13201f);--teal:light-dark(#0b5d63,#4fb3b9);--tealbg:light-dark(#e3f0f0,#12302f);--on:light-dark(#ffffff,#071012)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecee);--mute:light-dark(#555b63,#9aa7ab);--line:light-dark(#d9dde1,#24343a);--panel:light-dark(#f3f5f6,#13201f);--teal:light-dark(#0b5d63,#4fb3b9);--tealbg:light-dark(#e3f0f0,#12302f);--on:light-dark(#ffffff,#071012);--hit:#e0761b;--bad:light-dark(#a3261b,#ff8a7a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+pre{overflow-x:auto}code{overflow-wrap:anywhere}
 h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
 h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(24px,3.4vw,32px)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
 header{border-bottom:1px solid var(--line);padding:28px 0 20px}
-header p{margin:10px 0 0;color:var(--mute);max-width:68ch}
-.tool{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:24px;padding:24px 0 40px}
-@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}}
-.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:420px;display:grid;place-items:center;padding:16px;position:relative}
+header p{margin:10px 0 0;color:var(--mute);max-width:70ch}
+.tool{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;padding:24px 0 40px;align-items:start}
+@media(max-width:820px){.tool{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:420px;display:grid;place-items:center;padding:16px}
 .stage.has{min-height:0}
 .stage.over{outline:3px dashed var(--teal);outline-offset:-10px}
-.empty{text-align:center;max-width:420px;padding:24px 8px}
-.empty svg{width:88px;height:88px;color:var(--teal)}
+.empty{text-align:center;max-width:440px;padding:24px 8px}
+.empty svg{width:84px;height:84px;color:var(--teal)}
 .empty p{margin:8px 0 18px;color:var(--mute)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .empty .row{justify-content:center}
-button,.btn,select{font:500 16px Inter,system-ui,sans-serif;min-height:44px;border-radius:8px;padding:0 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button,.btn{font:500 16px Inter,system-ui,sans-serif;min-height:44px;border-radius:8px;padding:0 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;position:relative}
 .primary{background:var(--teal);border-color:var(--teal);color:var(--on)}
 button:disabled{opacity:.5;cursor:not-allowed}
-button:focus-visible,.btn:focus-within,select:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.btn{display:inline-flex;align-items:center}
+button:focus-visible,.btn:focus-within{outline:3px solid var(--teal);outline-offset:2px}
 .btn input{position:absolute;width:1px;height:1px;opacity:0}
-.frame{position:relative;display:none;max-width:100%;line-height:0;overflow:hidden;border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
-.frame img{display:block;max-width:100%;max-height:78vh;width:auto;height:auto;pointer-events:none}
+.frame{position:relative;display:none;max-width:100%;line-height:0;border-radius:6px;overflow:hidden}
+.frame img{display:block;max-width:100%;max-height:78vh;width:auto;height:auto}
 .has .frame{display:block}.has .empty{display:none}
-.sel{position:absolute;border:2px solid var(--teal);box-shadow:0 0 0 9999px rgba(8,20,22,.5);display:none;cursor:move}
-.sel i{position:absolute;width:22px;height:22px;background:var(--teal);border:3px solid #fff;border-radius:50%}
-.sel i[data-h=nw]{left:-12px;top:-12px;cursor:nwse-resize}.sel i[data-h=ne]{right:-12px;top:-12px;cursor:nesw-resize}
-.sel i[data-h=sw]{left:-12px;bottom:-12px;cursor:nesw-resize}.sel i[data-h=se]{right:-12px;bottom:-12px;cursor:nwse-resize}
+.mark{position:absolute;border:3px solid var(--teal);border-radius:4px;background:color-mix(in srgb,var(--teal) 6%,transparent);pointer-events:none}
+.mark.val{border-color:var(--hit);background:transparent}
 .hint{font-size:14px;color:var(--mute);margin:10px 2px 0}
-aside{display:flex;flex-direction:column;gap:16px}
-label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
-select{width:100%}
-.coords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.coords div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
-.coords small{display:block;font-size:13px;color:var(--mute)}
-.coords b{font:500 17px "JetBrains Mono",monospace}
-.meta{font-size:13px;color:var(--mute);margin-top:6px}
-.bar{height:8px;background:var(--panel);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.result{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--panel)}
+.result small{display:block;font-size:14px;color:var(--mute)}
+.big{font:400 clamp(64px,12vw,112px)/1 "Libre Caslon Text",Georgia,serif;margin:8px 0 6px;color:var(--teal);letter-spacing:-.01em}
+.result.none .big{color:var(--mute)}
+.result.fail .big{color:var(--bad);font-size:clamp(28px,4vw,36px);line-height:1.2}
+#found{font-size:15px;margin:0}
+.bar{height:8px;background:var(--panel);border-radius:4px;overflow:hidden;border:1px solid var(--line);margin-top:16px}
 .bar span{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
 #status{font-size:14px;color:var(--mute);margin-top:6px;min-height:22px}
-textarea{width:100%;min-height:190px;font:16px/1.5 "JetBrains Mono",monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
-.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:400}
-.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--teal)}
+aside{display:flex;flex-direction:column;gap:16px}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600;font-size:15px;min-height:28px}
+details pre{margin:10px 0 0;padding:0;border:0;background:none;font:14px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;max-height:320px;overflow:auto}
 .band{background:var(--tealbg);border-top:1px solid var(--line);padding:40px 0 56px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px;margin-top:20px}
-@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
 .cols ol{padding-left:22px;margin:0}.cols li{margin-bottom:10px}
 .code{position:relative}
 .code button{position:absolute;top:8px;right:8px;min-height:36px;font-size:14px}
-pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;padding-top:48px;font:14px/1.6 "JetBrains Mono",monospace}
+.code pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px;padding-top:48px;font:14px/1.6 "JetBrains Mono",monospace}
 footer{padding:20px 0 32px;font-size:14px;color:var(--mute)}
 footer a{color:var(--teal)}
 @media(prefers-reduced-motion:reduce){.bar span{transition:none}}
@@ -71,63 +67,44 @@ footer a{color:var(--teal)}
 </head>
 <body>
 <header><div class="wrap">
-<h1>Ekran görüntüsünden metin okuma</h1>
-<p>Görüntüyü yükle, okumak istediğin alanı fare ya da parmakla çiz, Oku'ya bas. Tanıma Tesseract.js ile tamamen tarayıcında çalışır, görüntü hiçbir sunucuya gitmez.</p>
+<h1>Maksimum kapasite okuyucu</h1>
+<p>Pil sağlığı ekran görüntüsünü yükle. Sayfa tüm metni okur, <b>Maksimum Kapasite</b> (İngilizce ekranda <b>Maximum Capacity</b>) ifadesini bulur ve yanındaki ya da altındaki yüzdeyi gösterir. Tanıma tarayıcında çalışır, görüntü hiçbir sunucuya gitmez.</p>
 </div></header>
 
 <main class="wrap tool">
 <section>
 <div class="stage" id="stage">
 <div class="empty">
-<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="8" y="14" width="80" height="60" rx="6"/><path d="M8 26h80"/><rect x="40" y="36" width="38" height="26" stroke-dasharray="5 4"/><path d="M18 40h14M18 48h14M46 44h22M46 52h16"/><path d="M48 80l8 8 20-20" stroke-width="4"/></svg>
-<p>Bir ekran görüntüsünü buraya sürükle, dosya seç ya da bilgisayarda Ctrl+V ile yapıştır.</p>
+<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="26" y="6" width="44" height="84" rx="8"/><path d="M42 12h12"/><rect x="33" y="30" width="30" height="14" rx="3"/><path d="M36 37h12"/><path d="M55 37h5" stroke-width="4"/><path d="M33 54h30M33 62h22M33 70h26"/></svg>
+<p>Ekran görüntüsünü buraya sürükle, dosya seç ya da bilgisayarda Ctrl+V ile yapıştır.</p>
 <div class="row">
-<label class="btn primary" style="margin:0;font-size:16px;font-weight:500">Görüntü seç<input type="file" id="file" accept="image/*"></label>
-<button id="demo">Örnek görüntüyle dene</button>
+<label class="btn primary">Görüntü seç<input type="file" id="file" accept="image/*"></label>
+<button id="demoTr">Türkçe örnek</button>
+<button id="demoEn">İngilizce örnek</button>
 </div>
 </div>
-<div class="frame" id="frame"><img id="img" alt="Yüklenen ekran görüntüsü"><div class="sel" id="sel"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+<div class="frame" id="frame"><img id="img" alt="Yüklenen ekran görüntüsü"></div>
 </div>
-<p class="hint" id="hint">Seçim yapmazsan görüntünün tamamı okunur.</p>
+<p class="hint" id="hint">Örnekler gerçeğe benzer, uydurma ekranlardır.</p>
 </section>
 
 <aside>
-<div>
-<label for="lang">Dil</label>
-<select id="lang">
-<option value="tur">Türkçe</option>
-<option value="eng">İngilizce</option>
-<option value="tur+eng">Türkçe + İngilizce</option>
-</select>
-</div>
-<div>
-<label>Seçilen alan (gerçek piksel)</label>
-<div class="coords">
-<div><small>left</small><b id="cx">–</b></div>
-<div><small>top</small><b id="cy">–</b></div>
-<div><small>width</small><b id="cw">–</b></div>
-<div><small>height</small><b id="ch">–</b></div>
-</div>
-<div class="meta" id="meta">Görüntü yüklenmedi.</div>
-</div>
-<label class="chk" for="up"><input type="checkbox" id="up"><span>Küçük yazılar için seçimi 2 kat büyüterek oku</span></label>
-<div class="row">
-<button class="primary" id="run" disabled>Oku</button>
-<button id="clear" disabled>Seçimi temizle</button>
-<label class="btn" style="margin:0;font-size:16px;font-weight:500">Başka görüntü<input type="file" id="file2" accept="image/*"></label>
-</div>
-<div>
+<div class="result none" id="result">
+<small id="label">Maksimum Kapasite</small>
+<div class="big" id="big">–</div>
+<p id="found">Görüntü yüklenince otomatik okunur.</p>
 <div class="bar"><span id="prog"></span></div>
 <div id="status">Hazır.</div>
 </div>
-<div>
-<label for="out">Çıkan metin</label>
-<textarea id="out" placeholder="Okunan metin burada görünecek."></textarea>
-<div class="row" style="margin-top:8px">
-<button id="copy" disabled>Kopyala</button>
-<span class="meta" id="conf"></span>
+<div class="row">
+<button class="primary" id="copy" disabled>Değeri kopyala</button>
+<label class="btn">Başka görüntü<input type="file" id="file2" accept="image/*"></label>
+<button id="again" disabled>Yeniden oku</button>
 </div>
-</div>
+<details>
+<summary>Okunan tüm metin</summary>
+<pre id="raw">Henüz okuma yapılmadı.</pre>
+</details>
 </aside>
 </main>
 
@@ -136,119 +113,311 @@ footer a{color:var(--teal)}
 <h2>Kendi sayfana eklemek için</h2>
 <div class="cols">
 <ol>
-<li>Tesseract.js'yi CDN'den ya da <code>npm i tesseract.js</code> ile ekle.</li>
-<li>Bir worker oluştur, dili ver: <code>tur</code>, <code>eng</code> ya da <code>tur+eng</code>.</li>
-<li>Ekranda çizilen kutuyu gerçek piksele çevir: koordinatları <code>naturalWidth / ekrandaki genişlik</code> oranıyla çarp.</li>
-<li><code>recognize</code> çağrısına <code>rectangle</code> ver; sadece o alan okunur.</li>
-<li>Aynı worker'ı tekrar kullan, iş bitince <code>terminate()</code> çağır.</li>
+<li>Tesseract.js'yi ekle ve <code>tur+eng</code> ile worker oluştur; iki dil birlikte okunur.</li>
+<li><code>recognize</code> çağrısında üçüncü parametreye <code>{ blocks: true }</code> ver; her kelime konumuyla gelir.</li>
+<li>Koyu temalı görüntüyü okumadan önce tersine çevir, küçük görüntüyü büyüt.</li>
+<li><code>maksimumKapasiteBul(data.blocks)</code> ifadeyi hatalara toleranslı arar, değeri önce aynı satırda, sonra hemen altında bulur.</li>
+<li>Fonksiyonun tamamı bu sayfanın kaynağında, <code>FINDER</code> işaretleri arasında. Kopyalayıp kullanabilirsin.</li>
 </ol>
 <div class="code">
 <button id="copycode">Kopyala</button>
-<pre><code id="snippet"></code></pre>
+<pre><code id="snippet">const worker = await Tesseract.createWorker('tur+eng');
+
+// canvas: koyu temaysa ters çevrilmiş, küçükse büyütülmüş görüntü
+const { data } = await worker.recognize(canvas, {}, { blocks: true, text: true });
+
+const sonuc = maksimumKapasiteBul(data.blocks, olcek);
+if (sonuc.value != null) {
+  console.log(sonuc.phrase, sonuc.value + '%');  // Maksimum Kapasite 87%
+} else if (sonuc.phraseBox) {
+  console.log('İfade bulundu, yüzde okunamadı');
+} else {
+  console.log('İfade bulunamadı');
+}
+await worker.terminate();</code></pre>
 </div>
 </div>
 </div>
 </section>
 
-<footer class="wrap">Tesseract.js 7.0.0, Apache 2.0 lisanslı. İlk okumada tanıma motoru ve dil dosyası (birkaç MB) jsDelivr'den bir kez indirilir. Kaynak: <a href="https://github.com/naptha/tesseract.js">github.com/naptha/tesseract.js</a></footer>
+<footer class="wrap">Tesseract.js 7.0.0, Apache 2.0 lisanslı. İlk okumada tanıma motoru ile Türkçe ve İngilizce dil dosyaları (birkaç MB) jsDelivr'den bir kez indirilir. Kaynak: <a href="https://github.com/naptha/tesseract.js">github.com/naptha/tesseract.js</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"></script>
 <script>
+/*FINDER-START*/
+// Pil sağlığı ekranında "Maksimum Kapasite" / "Maximum Capacity" ifadesinden sonraki yüzdeyi bulur.
+// blocks: Tesseract.js çıktısı (data.blocks). olcek: OCR'a verilen görüntü / asıl görüntü oranı.
+const KAPASITE_IFADELERI = [
+  { key: 'maksimumkapasite', lang: 'tr', label: 'Maksimum Kapasite' },
+  { key: 'maximumcapacity', lang: 'en', label: 'Maximum Capacity' }
+];
+
+function normMetin(s) {
+  return String(s).replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i')
+    .replace(/[^a-z0-9%]/g, '');
+}
+
+// Yaklaşık alt dizi eşleştirme: desenin metnin herhangi bir parçasına en az düzenleme uzaklığı.
+function yaklasikBul(desen, metin) {
+  const m = desen.length, n = metin.length;
+  let onceki = new Array(n + 1).fill(0), oncekiBas = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const su = new Array(n + 1), suBas = new Array(n + 1);
+    su[0] = i; suBas[0] = 0;
+    for (let j = 1; j <= n; j++) {
+      let v = onceki[j - 1] + (desen[i - 1] === metin[j - 1] ? 0 : 1), b = oncekiBas[j - 1];
+      if (onceki[j] + 1 < v) { v = onceki[j] + 1; b = oncekiBas[j]; }
+      if (su[j - 1] + 1 < v) { v = su[j - 1] + 1; b = suBas[j - 1]; }
+      su[j] = v; suBas[j] = b;
+    }
+    onceki = su; oncekiBas = suBas;
+  }
+  let en = { dist: Infinity, start: 0, end: 0 };
+  for (let j = 1; j <= n; j++) if (onceki[j] < en.dist) en = { dist: onceki[j], start: oncekiBas[j], end: j };
+  return en;
+}
+
+// "%87", "87%", "% 87", OCR karışıklıkları (O->0, l/I->1). Değer 1..100 arasında olmalı.
+function yuzdeOku(ham, ciplakSayiOlur) {
+  const s = String(ham).replace(/\s+/g, ' ')
+    .replace(/[Oo](?=\d|%)|(?<=\d|%)[Oo]/g, '0')
+    .replace(/[Il|](?=\d)|(?<=\d|%)[Il|]/g, '1');
+  let m = s.match(/%\s?(\d{1,3})(?!\d)/) || s.match(/(?<!\d)(\d{1,3})\s?%/);
+  if (m && +m[1] >= 1 && +m[1] <= 100) return { value: +m[1], sure: true };
+  if (ciplakSayiOlur) {
+    m = s.match(/(?<![\d.,])(\d{1,3})(?![\d.,])/);
+    if (m && +m[1] >= 1 && +m[1] <= 100) return { value: +m[1], sure: false };
+  }
+  return null;
+}
+
+function kutuBirlestir(kutular) {
+  return kutular.reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }));
+}
+
+// Sıralı kelime listesinde yüzde arar: tek kelime, sonra yan yana iki kelime ("%" "87").
+function kelimelerdeYuzde(kelimeler, ciplakSayiOlur) {
+  for (const tur of [false, true]) {
+    if (tur && !ciplakSayiOlur) break;
+    for (let i = 0; i < kelimeler.length; i++) {
+      let r = yuzdeOku(kelimeler[i].text, tur);
+      if (r && r.sure === !tur) return { ...r, box: kelimeler[i].bbox };
+      if (!tur && i + 1 < kelimeler.length) {
+        r = yuzdeOku(kelimeler[i].text + kelimeler[i + 1].text, false);
+        if (r) return { ...r, box: kutuBirlestir([kelimeler[i].bbox, kelimeler[i + 1].bbox]) };
+      }
+    }
+  }
+  return null;
+}
+
+function maksimumKapasiteBul(blocks, olcek = 1) {
+  const satirlar = [];
+  (blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => {
+    const words = (l.words || []).filter(w => w.text && w.text.trim());
+    if (words.length) satirlar.push(words);
+  })));
+  const tumKelimeler = satirlar.flatMap((w, li) => w.map(k => ({ ...k, li })));
+
+  const adaylar = [];
+  satirlar.forEach((words, li) => {
+    let norm = '';
+    const araliklar = words.map(w => { const a = norm.length; norm += normMetin(w.text); return [a, norm.length]; });
+    for (const ifade of KAPASITE_IFADELERI) {
+      const r = yaklasikBul(ifade.key, norm);
+      if (r.dist <= Math.floor(ifade.key.length * 0.2)) adaylar.push({ li, ifade, r, words, araliklar, norm });
+    }
+  });
+  adaylar.sort((a, b) => a.r.dist - b.r.dist);
+
+  let ilkIfade = null;
+  for (const c of adaylar) {
+    const idx = c.araliklar.map((a, i) => (a[0] < c.r.end && a[1] > c.r.start) ? i : -1).filter(i => i >= 0);
+    if (!idx.length) continue;
+    const son = idx[idx.length - 1];
+    const ifadeKutu = kutuBirlestir(idx.map(i => c.words[i].bbox));
+    const h = ifadeKutu.y1 - ifadeKutu.y0;
+    const sonuc = { phrase: c.ifade.label, lang: c.ifade.lang, phraseBox: ifadeKutu, distance: c.r.dist };
+    if (!ilkIfade) ilkIfade = sonuc;
+
+    // 1) Aynı OCR satırında, ifadeden sonra (ifadeye yapışık kuyruk dahil)
+    const kuyruk = c.norm.slice(c.r.end, c.araliklar[son][1]);
+    let bulunan = kuyruk ? yuzdeOku(kuyruk, false) : null;
+    if (bulunan) bulunan.box = c.words[son].bbox;
+    if (!bulunan) bulunan = kelimelerdeYuzde(c.words.slice(son + 1), true);
+    let yer = 'aynı satırda';
+
+    // 2) Aynı yükseklikte, sağda kalan başka satır/blok kelimeleri
+    if (!bulunan) {
+      const sag = tumKelimeler.filter(w => w.li !== c.li && w.bbox.x0 > ifadeKutu.x1 - 0.2 * h &&
+        (w.bbox.y0 + w.bbox.y1) / 2 >= ifadeKutu.y0 - 0.3 * h && (w.bbox.y0 + w.bbox.y1) / 2 <= ifadeKutu.y1 + 0.3 * h)
+        .sort((a, b) => a.bbox.x0 - b.bbox.x0);
+      bulunan = kelimelerdeYuzde(sag, true);
+    }
+    // 3) Hemen altında (yaklaşık 3,5 satır yüksekliği içinde), yüzde işaretiyle
+    if (!bulunan) {
+      const alt = tumKelimeler.filter(w => w.li !== c.li && w.bbox.y0 >= ifadeKutu.y1 - 0.2 * h && w.bbox.y0 <= ifadeKutu.y1 + 3.5 * h)
+        .sort((a, b) => (a.bbox.y0 - b.bbox.y0) || (a.bbox.x0 - b.bbox.x0));
+      const satirSirasi = [...new Set(alt.map(w => w.li))];
+      for (const li of satirSirasi) {
+        bulunan = kelimelerdeYuzde(alt.filter(w => w.li === li), false);
+        if (bulunan) { yer = 'altında'; break; }
+      }
+    }
+    if (bulunan) {
+      const k = b => b && ({ x0: b.x0 / olcek, y0: b.y0 / olcek, x1: b.x1 / olcek, y1: b.y1 / olcek });
+      return { ...sonuc, phraseBox: k(ifadeKutu), value: bulunan.value, sure: bulunan.sure, valueBox: k(bulunan.box), where: yer };
+    }
+  }
+  if (ilkIfade) {
+    const b = ilkIfade.phraseBox;
+    return { ...ilkIfade, phraseBox: { x0: b.x0 / olcek, y0: b.y0 / olcek, x1: b.x1 / olcek, y1: b.y1 / olcek }, value: null };
+  }
+  return { phrase: null, value: null };
+}
+/*FINDER-END*/
+</script>
+<script>
 {
 const $ = id => document.getElementById(id);
-const stage = $('stage'), frame = $('frame'), img = $('img'), sel = $('sel');
+const stage = $('stage'), frame = $('frame'), img = $('img');
 const STATUS = {
   'loading tesseract core': 'Tanıma motoru yükleniyor',
   'initializing tesseract': 'Motor hazırlanıyor',
   'initialized tesseract': 'Motor hazır',
-  'loading language traineddata': 'Dil dosyası yükleniyor',
-  'loaded language traineddata': 'Dil dosyası yüklendi',
+  'loading language traineddata': 'Dil dosyaları yükleniyor',
+  'loaded language traineddata': 'Dil dosyaları yüklendi',
   'initializing api': 'Tanıyıcı hazırlanıyor',
   'initialized api': 'Tanıyıcı hazır',
   'recognizing text': 'Metin okunuyor'
 };
-let box = null, drag = null, worker = null, workerLang = '', busy = false, url = '';
-
-const scale = () => img.naturalWidth / img.getBoundingClientRect().width;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let worker = null, busy = false, url = '', last = null;
+let failNow = () => {};
+const failed = () => new Promise((_, rej) => { failNow = rej; });
 
 function setStatus(t, p) {
   $('status').textContent = t;
   if (p != null) $('prog').style.width = Math.round(p * 100) + '%';
 }
 
-function loadBlob(blob, preset) {
+function show(state, big, found, label) {
+  $('result').className = 'result ' + state;
+  $('big').textContent = big;
+  $('found').textContent = found;
+  $('label').textContent = label || 'Maksimum Kapasite';
+}
+
+function marks(r) {
+  frame.querySelectorAll('.mark').forEach(m => m.remove());
+  if (!r || !img.naturalWidth) return;
+  const W = img.naturalWidth, H = img.naturalHeight, pad = 6;
+  [[r.phraseBox, ''], [r.valueBox, 'val']].forEach(([b, c]) => {
+    if (!b) return;
+    const m = document.createElement('div');
+    m.className = 'mark ' + c;
+    Object.assign(m.style, {
+      left: (b.x0 - pad) / W * 100 + '%', top: (b.y0 - pad) / H * 100 + '%',
+      width: (b.x1 - b.x0 + 2 * pad) / W * 100 + '%', height: (b.y1 - b.y0 + 2 * pad) / H * 100 + '%'
+    });
+    frame.appendChild(m);
+  });
+}
+
+function loadBlob(blob) {
   if (!blob || !/^image\//.test(blob.type)) { setStatus('Bu dosya bir görüntü değil.'); return; }
   if (url) URL.revokeObjectURL(url);
   url = URL.createObjectURL(blob);
   img.onload = () => {
     stage.classList.add('has');
-    box = preset || null;
-    $('meta').textContent = 'Görüntü: ' + img.naturalWidth + ' × ' + img.naturalHeight + ' piksel';
-    $('run').disabled = false;
-    $('out').value = ''; $('conf').textContent = ''; $('copy').disabled = true;
-    setStatus('Hazır. Okumak istediğin alanı çiz.', 0);
-    draw();
+    marks(null);
+    $('hint').textContent = 'Görüntü: ' + img.naturalWidth + ' × ' + img.naturalHeight + ' piksel';
+    $('again').disabled = false;
+    run();
   };
   img.onerror = () => setStatus('Görüntü açılamadı.');
   img.src = url;
 }
 
-function draw() {
-  const has = !!box;
-  sel.style.display = has ? 'block' : 'none';
-  $('clear').disabled = !has;
-  ['cx', 'cy', 'cw', 'ch'].forEach((k, i) => $(k).textContent = has ? [box.left, box.top, box.width, box.height][i] : '–');
-  $('hint').textContent = has ? 'Kutuyu sürükleyerek taşı, köşelerden boyutlandır.' : 'Seçim yapmazsan görüntünün tamamı okunur.';
-  if (has && img.naturalWidth) {
-    const s = scale();
-    Object.assign(sel.style, { left: box.left / s + 'px', top: box.top / s + 'px', width: box.width / s + 'px', height: box.height / s + 'px' });
-  }
-  snippet();
+// OCR için hazırla: gri ton, koyu temaysa ters çevir, küçükse büyüt.
+function prepare() {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const olcek = w < 1000 ? Math.min(3, 1400 / w) : 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * olcek); c.height = Math.round(h * olcek);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  let sum = 0;
+  for (let i = 0; i < p.length; i += 4) { const y = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; p[i] = y; sum += y; }
+  const koyu = sum / (p.length / 4) < 110;
+  for (let i = 0; i < p.length; i += 4) { const y = koyu ? 255 - p[i] : p[i]; p[i] = p[i + 1] = p[i + 2] = y; }
+  g.putImageData(d, 0, 0);
+  return { canvas: c, olcek, koyu };
 }
 
-function pt(e) {
-  const r = img.getBoundingClientRect(), s = scale();
-  return { x: clamp((e.clientX - r.left) * s, 0, img.naturalWidth), y: clamp((e.clientY - r.top) * s, 0, img.naturalHeight) };
+async function getWorker() {
+  if (worker) return worker;
+  worker = await Promise.race([Tesseract.createWorker('tur+eng', 1, {
+    logger: m => setStatus((STATUS[m.status] || m.status) + (m.progress ? ' %' + Math.round(m.progress * 100) : ''), m.progress),
+    errorHandler: e => failNow(e)
+  }), failed()]);
+  return worker;
 }
 
-function norm(x1, y1, x2, y2) {
-  return { left: Math.round(Math.min(x1, x2)), top: Math.round(Math.min(y1, y2)), width: Math.round(Math.abs(x2 - x1)), height: Math.round(Math.abs(y2 - y1)) };
-}
-
-frame.addEventListener('pointerdown', e => {
+async function run() {
   if (busy || !img.naturalWidth) return;
-  e.preventDefault();
-  frame.setPointerCapture(e.pointerId);
-  const p = pt(e), h = e.target.dataset && e.target.dataset.h;
-  if (h && box) {
-    const fx = h.includes('w') ? box.left + box.width : box.left, fy = h.includes('n') ? box.top + box.height : box.top;
-    drag = { mode: 'new', x: fx, y: fy };
-  } else if (e.target === sel && box) {
-    drag = { mode: 'move', dx: p.x - box.left, dy: p.y - box.top };
-  } else {
-    drag = { mode: 'new', x: p.x, y: p.y };
-    box = { left: Math.round(p.x), top: Math.round(p.y), width: 0, height: 0 };
+  if (typeof Tesseract === 'undefined') { show('fail', 'Yüklenemedi', 'Tesseract.js indirilemedi. Bağlantını kontrol edip sayfayı yenile.'); return; }
+  busy = true; $('again').disabled = true; $('copy').disabled = true; last = null;
+  show('none', '…', 'Okunuyor…'); marks(null); $('raw').textContent = 'Okunuyor…';
+  const t0 = performance.now();
+  try {
+    const w = await getWorker();
+    const { canvas, olcek, koyu } = prepare();
+    let { data } = await Promise.race([w.recognize(canvas, {}, { blocks: true, text: true }), failed()]);
+    let r = maksimumKapasiteBul(data.blocks, olcek);
+    if (r.value == null) {
+      // Seyrek metin modunda bir kez daha dene (dağınık ekran yazıları için)
+      setStatus('İkinci deneme: seyrek metin modu', 0.5);
+      await w.setParameters({ tessedit_pageseg_mode: '11' });
+      try {
+        const d2 = (await Promise.race([w.recognize(canvas, {}, { blocks: true, text: true }), failed()])).data;
+        const r2 = maksimumKapasiteBul(d2.blocks, olcek);
+        if (r2.value != null || (r2.phrase && !r.phrase)) { r = r2; data = d2; }
+      } finally { await w.setParameters({ tessedit_pageseg_mode: '3' }); }
+    }
+    const sure = ((performance.now() - t0) / 1000).toFixed(1) + ' sn';
+    $('raw').textContent = data.text.trim() || '(metin bulunamadı)';
+    marks(r);
+    if (r.value != null) {
+      last = r;
+      const yazim = r.lang === 'tr' ? '%' + r.value : r.value + '%';
+      show('', yazim,
+        (r.lang === 'tr' ? 'Türkçe' : 'İngilizce') + ' ifade bulundu, değer ' + r.where + '.' +
+        (r.sure ? '' : ' Yüzde işareti okunamadı, sayıyı kontrol et.') + (koyu ? ' Koyu tema algılandı.' : ''),
+        r.phrase);
+      $('copy').disabled = false;
+      setStatus('Tamamlandı · ' + sure, 1);
+    } else if (r.phrase) {
+      show('fail', 'Yüzde okunamadı', '"' + r.phrase + '" ifadesi bulundu ama yanında ya da altında yüzde değeri okunamadı. Daha net bir ekran görüntüsüyle dene.', r.phrase);
+      setStatus('Tamamlandı · ' + sure, 1);
+    } else {
+      show('fail', 'Bulunamadı', 'Görüntüde "Maksimum Kapasite" ya da "Maximum Capacity" ifadesi bulunamadı. Okunan metni aşağıdan kontrol edebilirsin.');
+      setStatus('Tamamlandı · ' + sure, 1);
+    }
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    show('fail', 'Okunamadı', /fetch|network|load/i.test(msg) ? 'Tanıma dosyaları indirilemedi. Bağlantını kontrol edip tekrar dene.' : 'Okuma başarısız: ' + msg);
+    setStatus(msg, 0);
+    if (worker) { try { await worker.terminate(); } catch (_) {} worker = null; }
+  } finally {
+    busy = false; $('again').disabled = false;
   }
-  draw();
-});
-frame.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const p = pt(e);
-  if (drag.mode === 'move') {
-    box.left = Math.round(clamp(p.x - drag.dx, 0, img.naturalWidth - box.width));
-    box.top = Math.round(clamp(p.y - drag.dy, 0, img.naturalHeight - box.height));
-  } else box = norm(drag.x, drag.y, p.x, p.y);
-  draw();
-});
-const end = () => { if (!drag) return; drag = null; if (box && (box.width < 6 || box.height < 6)) box = null; draw(); };
-frame.addEventListener('pointerup', end);
-frame.addEventListener('pointercancel', end);
-new ResizeObserver(draw).observe(img);
+}
 
-$('clear').onclick = () => { box = null; draw(); };
+$('again').onclick = run;
 ['file', 'file2'].forEach(id => $(id).addEventListener('change', e => { loadBlob(e.target.files[0]); e.target.value = ''; }));
-
 ['dragenter', 'dragover'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.remove('over'); }));
 stage.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadBlob(f); });
@@ -257,123 +426,54 @@ document.addEventListener('paste', e => {
   if (it) { e.preventDefault(); loadBlob(it.getAsFile()); }
 });
 
-let failNow = () => {};
-const failed = () => new Promise((_, rej) => { failNow = rej; });
-
-async function getWorker(lang) {
-  if (worker && workerLang === lang) return worker;
-  if (worker) { const w = worker; worker = null; workerLang = ''; try { await w.terminate(); } catch (_) {} }
-  const w = await Promise.race([Tesseract.createWorker(lang, 1, {
-    logger: m => setStatus((STATUS[m.status] || m.status) + (m.progress ? ' %' + Math.round(m.progress * 100) : ''), m.progress),
-    errorHandler: e => failNow(e)
-  }), failed()]);
-  worker = w; workerLang = lang;
-  return w;
-}
-
-function source() {
-  const c = document.createElement('canvas');
-  if (box && $('up').checked) {
-    c.width = box.width * 2; c.height = box.height * 2;
-    const g = c.getContext('2d');
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(img, box.left, box.top, box.width, box.height, 0, 0, c.width, c.height);
-    return { image: c, opts: {} };
-  }
-  c.width = img.naturalWidth; c.height = img.naturalHeight;
-  c.getContext('2d').drawImage(img, 0, 0);
-  return { image: c, opts: box ? { rectangle: { ...box } } : {} };
-}
-
-$('run').onclick = async () => {
-  if (busy || !img.naturalWidth) return;
-  if (typeof Tesseract === 'undefined') { setStatus('Tesseract.js yüklenemedi. Ağ bağlantısını kontrol edip sayfayı yenile.'); return; }
-  busy = true; $('run').disabled = true; $('out').value = ''; $('conf').textContent = '';
-  const t0 = performance.now();
-  try {
-    const w = await getWorker($('lang').value);
-    const { image, opts } = source();
-    const { data } = await Promise.race([w.recognize(image, opts), failed()]);
-    $('out').value = data.text.trim();
-    $('copy').disabled = !data.text.trim();
-    $('conf').textContent = 'Güven: %' + Math.round(data.confidence) + ' · ' + ((performance.now() - t0) / 1000).toFixed(1) + ' sn';
-    setStatus(data.text.trim() ? 'Tamamlandı.' : 'Bu alanda metin bulunamadı.', 1);
-  } catch (err) {
-    const msg = String(err && err.message ? err.message : err);
-    setStatus(/fetch|network|load/i.test(msg) ? 'Tanıma dosyaları indirilemedi. Bağlantını kontrol edip tekrar dene. (' + msg + ')' : 'Okuma başarısız: ' + msg, 0);
-    if (worker) { try { await worker.terminate(); } catch (_) {} worker = null; workerLang = ''; }
-  } finally {
-    busy = false; $('run').disabled = false;
-  }
-};
-
 async function copyText(text, btn) {
   const old = btn.textContent;
   try { await navigator.clipboard.writeText(text); btn.textContent = 'Kopyalandı'; }
   catch (_) {
     const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
-    t.remove(); btn.textContent = ok ? 'Kopyalandı' : 'Kopyalanamadı, metni seçip kopyala';
+    t.remove(); btn.textContent = ok ? 'Kopyalandı' : 'Kopyalanamadı';
   }
   setTimeout(() => btn.textContent = old, 1600);
 }
-$('copy').onclick = () => copyText($('out').value, $('copy'));
+$('copy').onclick = () => last && copyText(String(last.value), $('copy'));
 $('copycode').onclick = () => copyText($('snippet').textContent, $('copycode'));
 
-function snippet() {
-  const b = box || { left: 700, top: 250, width: 650, height: 220 };
-  const lang = $('lang').value;
-  $('snippet').textContent =
-`<script src="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js"><\/script>
-<input type="file" id="dosya" accept="image/*">
-<script>
-const worker = await Tesseract.createWorker('${lang}');
-
-// Ekranda çizilen kutuyu gerçek piksele çevir
-function gercekPiksel(img, kutu) {
-  const s = img.naturalWidth / img.getBoundingClientRect().width;
-  return {
-    left: Math.round(kutu.left * s), top: Math.round(kutu.top * s),
-    width: Math.round(kutu.width * s), height: Math.round(kutu.height * s)
-  };
-}
-
-dosya.onchange = async () => {
-  const { data } = await worker.recognize(dosya.files[0], {
-    rectangle: { left: ${b.left}, top: ${b.top}, width: ${b.width}, height: ${b.height} }
-  });
-  console.log(data.text, data.confidence);
-};
-// İş bitince: await worker.terminate();
-<\/script>`.replace('<script>\nconst', '<script type="module">\nconst');
-}
-$('lang').addEventListener('change', snippet);
-
-async function demo() {
+// Uydurma, gerçeğe benzer pil sağlığı ekranı (açık tema)
+async function demo(tr) {
   try { await document.fonts.ready; } catch (_) {}
-  const c = document.createElement('canvas'); c.width = 1200; c.height = 760;
-  const g = c.getContext('2d'), F = 'Inter, Arial, sans-serif';
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1200, 760);
-  g.fillStyle = '#0b5d63'; g.fillRect(0, 0, 1200, 76);
-  g.fillStyle = '#ffffff'; g.font = '600 32px ' + F; g.fillText('Müşteri Paneli', 32, 50);
-  g.fillStyle = '#f1f3f4'; g.fillRect(0, 76, 270, 684);
-  g.fillStyle = '#14161a'; g.font = '24px ' + F;
-  ['Siparişler', 'Faturalar', 'Ödemeler', 'Ayarlar'].forEach((t, i) => g.fillText(t, 32, 136 + i * 52));
-  g.font = '600 28px ' + F; g.fillText('Fatura özeti', 320, 140);
-  g.strokeStyle = '#9aa3a8'; g.lineWidth = 2; g.strokeRect(320, 180, 820, 230);
-  g.font = '28px ' + F;
-  g.fillText('Fatura No: 2026-ÇŞ-0417', 350, 240);
-  g.fillText('Toplam Tutar: 12.450,75 TL', 350, 300);
-  g.fillText('Ödeme Durumu: Gecikmiş', 350, 360);
-  g.fillStyle = '#555b63'; g.font = '24px ' + F;
-  g.fillText('Not: Bu iki satır hazır seçimin dışında kalıyor.', 320, 480);
-  g.fillText('Işık, ılık, öğle güneşi ve çiçekli bahçe.', 320, 530);
-  c.toBlob(b => loadBlob(b, { left: 330, top: 192, width: 800, height: 206 }), 'image/png');
+  const W = 1179, H = 2556, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = 'Inter, Arial, sans-serif', pct = v => tr ? '%' + v : v + '%';
+  g.fillStyle = '#f2f2f7'; g.fillRect(0, 0, W, H);
+  g.textBaseline = 'top';
+  g.fillStyle = '#000'; g.font = '600 51px ' + F; g.fillText('09:41', 90, 60);
+  g.fillStyle = '#007aff'; g.font = '51px ' + F; g.fillText(tr ? '‹ Pil' : '‹ Battery', 40, 250);
+  const t = tr ? 'Pil Sağlığı ve Şarj Etme' : 'Battery Health & Charging';
+  g.fillStyle = '#000'; g.font = '600 51px ' + F; g.fillText(t, (W - g.measureText(t).width) / 2, 250);
+  const kart = (y, h) => { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(48, y, W - 96, h, 30); g.fill(); };
+  const satir = (y, l, r) => {
+    g.font = '51px ' + F; g.fillStyle = '#000'; g.fillText(l, 100, y + 46);
+    if (r) { g.fillStyle = '#6d6d72'; g.fillText(r, W - 100 - g.measureText(r).width, y + 46); }
+  };
+  kart(420, 300);
+  satir(420, tr ? 'Pil Sağlığı' : 'Battery Health', tr ? 'Normal  ›' : 'Normal  ›');
+  g.fillStyle = '#c6c6c8'; g.fillRect(100, 569, W - 148, 2);
+  satir(570, tr ? 'Maksimum Kapasite' : 'Maximum Capacity', pct(tr ? 87 : 91));
+  g.fillStyle = '#6d6d72'; g.font = '39px ' + F;
+  (tr ? ['Bu, yeni olduğu zamana göre pil kapasitesinin bir', 'ölçüsüdür. Kapasitenin daha düşük olması, şarjlar', 'arasında daha az kullanım saati olmasına neden olabilir.']
+      : ['This is a measure of battery capacity relative to when', 'it was new. Lower capacity may result in fewer hours of', 'usage between charges.']).forEach((l, i) => g.fillText(l, 100, 760 + i * 52));
+  g.fillText(tr ? 'ŞARJ ETME OPTİMİZASYONU' : 'CHARGING OPTIMIZATION', 100, 1010);
+  kart(1080, 450);
+  satir(1080, tr ? 'Optimize Edilmiş' : 'Optimized');
+  g.fillStyle = '#c6c6c8'; g.fillRect(100, 1229, W - 148, 2);
+  satir(1230, tr ? '%80 Sınırı' : '80% Limit', '✓');
+  g.fillStyle = '#c6c6c8'; g.fillRect(100, 1379, W - 148, 2);
+  satir(1380, tr ? 'Yok' : 'None');
+  c.toBlob(b => loadBlob(b), 'image/png');
 }
-$('demo').onclick = demo;
-snippet();
+$('demoTr').onclick = () => demo(true);
+$('demoEn').onclick = () => demo(false);
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#lang,#up').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

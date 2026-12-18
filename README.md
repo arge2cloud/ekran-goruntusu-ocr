@@ -1,29 +1,27 @@
-# Ekran görüntüsünden metin okuma
+# Maksimum kapasite okuyucu
 
-Bir ekran görüntüsü yükleyip fare ya da parmakla bir alan seçince, o alandaki yazıyı
-[Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0) ile metne çeviren tek sayfalık örnek.
+Pil sağlığı ekran görüntüsünü (iPhone: Ayarlar > Pil > Pil Sağlığı) yükleyince tüm metni
+[Tesseract.js](https://github.com/naptha/tesseract.js) (Apache 2.0) ile okuyup
+**Maksimum Kapasite** (İngilizce ekranda **Maximum Capacity**) ifadesinden sonra gelen yüzde değerini bulan tek sayfa.
 Tanıma tamamen tarayıcıda çalışır; görüntü bir sunucuya gönderilmez.
 
-## Özellikler
-- Dosya seçme, sürükle-bırak, panodan yapıştırma (Ctrl+V)
-- Fare ve dokunmatik ile dikdörtgen alan seçimi, taşıma ve köşelerden boyutlandırma
-- Ekranda ölçeklenmiş görüntüden gerçek piksel koordinatına dönüşüm
-- Dil: Türkçe (`tur`), İngilizce (`eng`), Türkçe + İngilizce
-- İlerleme göstergesi, güven değeri, kopyala düğmesi
-- Küçük yazılar için seçimi 2 kat büyüterek okuma seçeneği
+## Nasıl buluyor
+1. Görüntü gri tona çevrilir; koyu temaysa ters çevrilir, genişliği 1000 pikselden küçükse büyütülür.
+2. `tur+eng` ile okunur, her kelime konumuyla alınır (`{ blocks: true }`).
+3. İfade, OCR hatalarına toleranslı aranır: ı/İ/i farkı ve aksanlar yok sayılır, en fazla 3 karakter hata kabul edilir.
+4. Yüzde önce aynı satırda ifadeden sonra, sonra aynı yükseklikte sağda, en son hemen altında aranır.
+   `%87`, `87%`, `% 87`, `8O%` gibi yazımlar okunur; değer 1 ile 100 arasında olmalı.
+5. Bulunamazsa seyrek metin moduyla (PSM 11) bir kez daha denenir. Sonuç yine yoksa açıkça "bulunamadı" denir.
+
+Bulma fonksiyonu `index.html` içinde `/*FINDER-START*/` ile `/*FINDER-END*/` arasında: `maksimumKapasiteBul(data.blocks, olcek)`.
+
+## Test
+```
+node test/bulucu.test.js
+```
+OCR hatası senaryolarını (ı/i, yapışık yazım, O/0, ayrı satır, alttaki değer, dikkat dağıtıcı yüzdeler) dener.
+`test/ornekler/` içinde gerçeğe benzer, uydurma örnek ekran görüntüleri var.
 
 ## Çalıştırma
 Derleme yok. `index.html` dosyasını herhangi bir statik sunucuda (ör. GitHub Pages) açmak yeterli.
-İlk okumada tanıma motoru ve dil dosyası jsDelivr'den bir kez indirilir.
-
-## Kendi kodunda kullanım
-```js
-const worker = await Tesseract.createWorker('tur');
-const { data } = await worker.recognize(dosyaVeyaCanvas, {
-  rectangle: { left: 700, top: 250, width: 650, height: 220 } // gerçek piksel
-});
-console.log(data.text);
-await worker.terminate();
-```
-Ekranda çizilen kutuyu gerçek piksele çevirmek için koordinatları
-`img.naturalWidth / img.getBoundingClientRect().width` oranıyla çarp.
+İlk okumada tanıma motoru ile Türkçe ve İngilizce dil dosyaları jsDelivr'den bir kez indirilir.
